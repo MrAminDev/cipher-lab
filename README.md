@@ -4,11 +4,7 @@ A small interactive playground for classic ciphers. Type text on one side, watch
 
 ## Preview
 
-*(add a screenshot or gif here: `
-
-![preview](preview.gif)
-
-`)*
+![preview](preview.png)
 
 ## Ciphers included
 
