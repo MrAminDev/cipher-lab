@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cipher Lab — interactive encryption playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0e14;
+    --panel: #10151f;
+    --line: #1e2531;
+    --amber: #ffb454;
+    --cyan: #5ccfe6;
+    --pink: #f07178;
+    --text: #cbd5e1;
+    --dim: #64748b;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top left, rgba(92,207,230,0.06), transparent 55%),
+      radial-gradient(ellipse at bottom right, rgba(255,180,84,0.05), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    padding: 48px 20px;
+  }
+
+  .wrap{ max-width: 880px; margin: 0 auto; }
+
+  header{ margin-bottom: 34px; }
+  .tag{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display:flex; align-items:center; gap:8px;
+  }
+  .tag::before{ content:''; width:6px; height:6px; border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
+  h1{
+    font-size: 34px;
+    margin: 10px 0 6px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  h1 span{ color: var(--amber); }
+  header p{ color: var(--dim); max-width: 520px; font-size: 14.5px; line-height:1.6; }
+
+  /* mode tabs */
+  .modes{ display:flex; gap:8px; margin-bottom: 22px; flex-wrap: wrap; }
+  .mode-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    padding: 9px 15px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--dim);
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .mode-btn:hover{ color: var(--text); border-color: #2a3446; }
+  .mode-btn.on{
+    color: #0a0e14;
+    background: var(--cyan);
+    border-color: var(--cyan);
+    font-weight: 700;
+  }
+
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .row{ display:flex; gap:16px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 18px; }
+  .field{ flex:1; min-width: 180px; }
+  .field label{
+    display:block; font-family:'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--dim); text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .field input, .field textarea{
+    width:100%;
+    background: #0c1119;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 13px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s ease;
+  }
+  .field input:focus, .field textarea:focus{ border-color: var(--cyan); }
+  .field.key{ max-width: 130px; }
+  textarea{ resize: vertical; min-height: 70px; line-height:1.5; }
+
+  .swap-btn{
+    flex-shrink:0;
+    width:38px; height:38px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #0c1119;
+    color: var(--amber);
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: transform .25s ease, border-color .15s ease;
+  }
+  .swap-btn:hover{ border-color: var(--amber); transform: rotate(180deg); }
+
+  .out-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--dim); text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .copy{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--dim); background:none; border:none; cursor:pointer;
+    letter-spacing:0.5px;
+  }
+  .copy:hover{ color: var(--cyan); }
+  .out{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14.5px;
+    background: #0c1119;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+    min-height: 54px;
+    word-break: break-all;
+    color: var(--amber);
+  }
+
+  /* the wheel — signature visual for caesar/vigenere shift */
+  .wheel-box{
+    display:flex; justify-content:center; padding: 10px 0 4px;
+  }
+  .wheel{ position:relative; width:220px; height:220px; }
+  .ring{
+    position:absolute; inset:0; border-radius:50%;
+    border: 1px dashed #263043;
+  }
+  .letter{
+    position:absolute;
+    width: 22px; height: 22px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--dim);
+    left: calc(50% - 11px);
+    top: calc(50% - 11px);
+    transition: color .2s ease, transform .3s ease;
+  }
+  .letter.hit{ color: var(--cyan); font-weight:700; transform: scale(1.25); }
+  .wheel-center{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    flex-direction: column;
+  }
+  .wheel-center b{ font-size: 26px; color: var(--pink); font-family:'JetBrains Mono', monospace; }
+  .wheel-center small{ color: var(--dim); font-size: 10px; letter-spacing: 1px; margin-top:4px; }
+
+  footer{
+    margin-top: 30px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: #3a4557;
+    text-align:center;
+  }
+  footer a{ color: var(--dim); text-decoration:none; }
+  footer a:hover{ color: var(--cyan); }
+
+  @media (max-width:520px){
+    .field.key{ max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="tag">cipher lab</div>
+    <h1>Encrypt anything, <span>watch it happen.</span></h1>
+    <p>A small playground for classic ciphers — type on the left, the wheel shows the substitution live, the result comes out the right side. Built while working on CipherChat.</p>
+  </header>
+
+  <div class="modes" id="modes">
+    <button class="mode-btn on" data-mode="caesar">Caesar</button>
+    <button class="mode-btn" data-mode="vigenere">Vigenère</button>
+    <button class="mode-btn" data-mode="xor">XOR</button>
+    <button class="mode-btn" data-mode="b64">Base64</button>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div class="field" style="flex:2">
+        <label id="inputLabel">Plaintext</label>
+        <textarea id="input" placeholder="Type something here...">meet me at the old bridge, midnight</textarea>
+      </div>
+      <div class="field key" id="keyField">
+        <label id="keyLabel">Shift</label>
+        <input id="keyInput" value="7">
+      </div>
+      <button class="swap-btn" id="swapBtn" title="Reverse direction">⇄</button>
+    </div>
+
+    <div class="wheel-box">
+      <div class="wheel" id="wheel">
+        <div class="ring"></div>
+        <div class="wheel-center">
+          <b id="wheelKey">7</b>
+          <small id="wheelMode">CAESAR SHIFT</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="out-label">
+      <span>Output</span>
+      <button class="copy" id="copyBtn">copy ↗</button>
+    </div>
+    <div class="out" id="output">—</div>
+  </div>
+
+  <footer>github.com/amin &middot; part of the <a href="#">CipherChat</a> project</footer>
+</div>
+
+<script>
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+const state = { mode: 'caesar', direction: 1 };
+
+const els = {
+  input: document.getElementById('input'),
+  keyInput: document.getElementById('keyInput'),
+  keyField: document.getElementById('keyField'),
+  keyLabel: document.getElementById('keyLabel'),
+  inputLabel: document.getElementById('inputLabel'),
+  output: document.getElementById('output'),
+  wheel: document.getElementById('wheel'),
+  wheelKey: document.getElementById('wheelKey'),
+  wheelMode: document.getElementById('wheelMode'),
+  swapBtn: document.getElementById('swapBtn'),
+  copyBtn: document.getElementById('copyBtn'),
+};
+
+// positioning the 26 letters around the ring - did the math on paper first tbh
+const ringRadius = 96;
+ALPHA.split('').forEach((ch, i) => {
+  const angle = (i / 26) * Math.PI * 2 - Math.PI / 2;
+  const x = Math.cos(angle) * ringRadius;
+  const y = Math.sin(angle) * ringRadius;
+  const el = document.createElement('div');
+  el.className = 'letter';
+  el.textContent = ch;
+  el.style.transform = `translate(${x}px, ${y}px)`;
+  el.dataset.letter = ch;
+  els.wheel.appendChild(el);
+});
+
+function caesarShift(str, shift, dir) {
+  shift = ((shift % 26) + 26) % 26 * dir;
+  return str.split('').map(c => {
+    const up = c.toUpperCase();
+    const i = ALPHA.indexOf(up);
+    if (i === -1) return c; // not a letter, leave punctuation/spaces alone
+    const shifted = ALPHA[(i + shift + 26) % 26];
+    return c === up ? shifted : shifted.toLowerCase();
+  }).join('');
+}
+
+// same idea as caesar but the shift amount changes per-letter based on the keyword
+function vigenere(str, key, dir) {
+  if (!key) return str;
+  key = key.toUpperCase().replace(/[^A-Z]/g, '') || 'A';
+  let keyPos = 0;
+  return str.split('').map(c => {
+    const up = c.toUpperCase();
+    const i = ALPHA.indexOf(up);
+    if (i === -1) return c;
+    const k = ALPHA.indexOf(key[keyPos % key.length]);
+    keyPos++;
+    const shifted = ALPHA[(i + k * dir + 26) % 26];
+    return c === up ? shifted : shifted.toLowerCase();
+  }).join('');
+}
+
+function xorCipher(str, key) {
+  if (!key) return str;
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+    out += code.toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
+// hex string back to bytes, then un-xor. bails quietly on garbage input
+function xorDecode(hex, key) {
+  if (!key) return hex;
+  let out = '';
+  for (let i = 0; i < hex.length; i += 2) {
+    const byte = parseInt(hex.substr(i, 2), 16);
+    if (isNaN(byte)) continue;
+    out += String.fromCharCode(byte ^ key.charCodeAt((i / 2) % key.length));
+  }
+  return out;
+}
+
+function run() {
+  const text = els.input.value;
+  const key = els.keyInput.value;
+  let result = '';
+
+  // could probably clean this up into a dispatch table but honestly
+  // it's 4 branches, not worth it
+  if (state.mode === 'caesar') {
+    const n = parseInt(key, 10) || 0;
+    result = caesarShift(text, n, state.direction);
+  } else if (state.mode === 'vigenere') {
+    result = vigenere(text, key, state.direction);
+  } else if (state.mode === 'xor') {
+    result = state.direction === 1 ? xorCipher(text, key) : xorDecode(text, key);
+  } else if (state.mode === 'b64') {
+    try {
+      result = state.direction === 1
+        ? btoa(unescape(encodeURIComponent(text)))
+        : decodeURIComponent(escape(atob(text)));
+    } catch (e) {
+      result = '(invalid input for decode)';
+    }
+  }
+
+  els.output.textContent = result || '—';
+  updateWheel(text, key);
+}
+
+function updateWheel(text, key) {
+  const lastChar = (text.trim().slice(-1) || 'A').toUpperCase();
+  document.querySelectorAll('.letter').forEach(el => el.classList.remove('hit'));
+
+  // xor/b64 don't map cleanly onto a 26-letter ring so we just skip the wheel for those
+  if (state.mode !== 'caesar' && state.mode !== 'vigenere') return;
+
+  const src = document.querySelector(`.letter[data-letter="${lastChar}"]`);
+  if (src) src.classList.add('hit');
+
+  let shift;
+  if (state.mode === 'caesar') {
+    shift = (parseInt(key, 10) || 0) * state.direction;
+  } else {
+    const k = (key || 'A').toUpperCase().replace(/[^A-Z]/g, '')[0] || 'A';
+    shift = ALPHA.indexOf(k) * state.direction;
+  }
+
+  const startIdx = ALPHA.indexOf(lastChar);
+  if (startIdx === -1) return;
+  const target = ALPHA[(startIdx + shift + 26) % 26];
+  const tgt = document.querySelector(`.letter[data-letter="${target}"]`);
+  if (tgt) tgt.classList.add('hit');
+}
+
+const modeConfig = {
+  caesar:   { label: 'Shift', placeholder: '7', keyVisible: true, wheelText: 'CAESAR SHIFT' },
+  vigenere: { label: 'Key word', placeholder: 'LOCK', keyVisible: true, wheelText: 'VIGENÈRE KEY' },
+  xor:      { label: 'Key', placeholder: 'raven', keyVisible: true, wheelText: 'XOR KEY' },
+  b64:      { label: '—', placeholder: '', keyVisible: false, wheelText: 'BASE64' },
+};
+
+document.getElementById('modes').addEventListener('click', (e) => {
+  const btn = e.target.closest('.mode-btn');
+  if (!btn) return;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  state.mode = btn.dataset.mode;
+
+  const cfg = modeConfig[state.mode];
+  els.keyLabel.textContent = cfg.label;
+  els.keyField.style.display = cfg.keyVisible ? 'block' : 'none';
+  els.wheelMode.textContent = cfg.wheelText;
+  els.wheel.style.display = (state.mode === 'xor' || state.mode === 'b64') ? 'none' : 'block';
+
+  if (state.mode === 'caesar' && !/^\d+$/.test(els.keyInput.value)) els.keyInput.value = '7';
+  if (state.mode === 'vigenere' && !/^[a-zA-Z]+$/.test(els.keyInput.value)) els.keyInput.value = 'LOCK';
+  if (state.mode === 'xor' && !els.keyInput.value) els.keyInput.value = 'raven';
+
+  run();
+});
+
+els.swapBtn.onclick = () => {
+  state.direction *= -1;
+  els.inputLabel.textContent = state.direction === 1 ? 'Plaintext' : 'Ciphertext';
+  run();
+};
+
+els.copyBtn.addEventListener('click', () => {
+  navigator.clipboard.writeText(els.output.textContent).then(() => {
+    const prevLabel = els.copyBtn.textContent;
+    els.copyBtn.textContent = 'copied ✓';
+    setTimeout(() => { els.copyBtn.textContent = prevLabel; }, 1200);
+  });
+  // clipboard write can silently fail on http (non-https) - not handling that edge case for now
+});
+
+els.input.addEventListener('input', run);
+els.keyInput.addEventListener('input', run);
+
+els.wheel.style.display = 'block';
+run(); // initial paint on load
+</script>
+</body>
+</html>
